@@ -1,0 +1,84 @@
+{
+	"pages": [
+		{
+			"path": "pages/tabbar/base/base",
+			"style": {
+				"navigationBarTitleText": "基础设置",
+				"enablePullDownRefresh": false,
+				"navigationBarBackgroundColor": "#1a1a2e",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/tabbar/index/index",
+			"style": {
+				"navigationBarTitleText": "智能计划本",
+				"enablePullDownRefresh": false,
+				"navigationBarBackgroundColor": "#1a1a2e",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/tabbar/input/input",
+			"style": {
+				"navigationBarTitleText": "新建任务",
+				"enablePullDownRefresh": false,
+				"navigationBarBackgroundColor": "#1a1a2e",
+				"navigationBarTextStyle": "white"
+			}
+		},
+		{
+			"path": "pages/tabbar/bluetooth/bluetooth",
+			"style": {
+				"navigationBarTitleText": "蓝牙连接",
+				"enablePullDownRefresh": false,
+				"navigationBarBackgroundColor": "#1a1a2e",
+				"navigationBarTextStyle": "white"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "white",
+		"navigationBarTitleText": "智能计划本",
+		"navigationBarBackgroundColor": "#1a1a2e",
+		"backgroundColor": "#f0f4f8"
+	},
+	"tabBar": {
+		"color": "#999999",
+		"selectedColor": "#0f3460",
+		"borderStyle": "black",
+		"backgroundColor": "#ffffff",
+		"list": [
+			{
+				"pagePath": "pages/tabbar/base/base",
+				"text": "设置",
+				"iconPath": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5OTkiIHN0cm9rZS13aWR0aD0iMiI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMyIvPjxwYXRoIGQ9Ik0xMiAxdi0zTTEyIDI0di0zTTEgMTJoLTNNMjQgMTJoLTNNNC4yIDQuMmwyLjEgMi4xTTE3LjcgMTcuN2wyLjEgMi4xTTQuMiAxOS44bDIuMS0yLjFNMTcuNyA2LjNsMi4xLTIuMSIvPjwvc3ZnPg=="
+			},
+			{
+				"pagePath": "pages/tabbar/index/index",
+				"text": "计划本",
+				"iconPath": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5OTkiIHN0cm9rZS13aWR0aD0iMiI+PHJlY3QgeD0iMyIgeT0iNCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiByeD0iMiIvPjxsaW5lIHgxPSIxNiIgeTE9IjIiIHgyPSIxNiIgeTI9IjYiLz48bGluZSB4MT0iOCIgeTE9IjIiIHgyPSI4IiB5Mj0iNiIvPjxsaW5lIHgxPSIzIiB5MT0iMTAiIHgyPSIyMSIgeTI9IjEwIi8+PC9zdmc+"
+			},
+			{
+				"pagePath": "pages/tabbar/input/input",
+				"text": "新任务",
+				"iconPath": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5OTkiIHN0cm9rZS13aWR0aD0iMiI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiLz48bGluZSB4MT0iMTIiIHkxPSI4IiB4Mj0iMTIiIHkyPSIxNiIvPjxsaW5lIHgxPSI4IiB5MT0iMTIiIHgyPSIxNiIgeTI9IjEyIi8+PC9zdmc+"
+			},
+			{
+				"pagePath": "pages/tabbar/bluetooth/bluetooth",
+				"text": "蓝牙",
+				"iconPath": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5OTkiIHN0cm9rZS13aWR0aD0iMiI+PHBhdGggZD0iTTYuNSA2LjVsNyA3TDggMjF2LTE4bDUuNSA3LjUtNyA3Ii8+PC9zdmc+"
+			}
+		]
+	},
+	"condition": {
+		"current": 0,
+		"list": [
+			{
+				"name": "",
+				"path": "",
+				"query": ""
+			}
+		]
+	}
+}

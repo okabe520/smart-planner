@@ -1,0 +1,21 @@
+{
+  "name": "smart-planner",
+  "version": "0.0.1",
+  "description": "智能计划本",
+  "scripts": {
+    "dev:h5": "UNI_INPUT_DIR=. UNI_PLATFORM=h5 npx vite --host 0.0.0.0 --port 5173",
+    "build:h5": "UNI_INPUT_DIR=. UNI_PLATFORM=h5 npx vite build"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "^3.0.0-alpha-5010120260522001",
+    "adm-zip": "^0.5.17",
+    "archiver": "^8.0.0",
+    "extract-zip": "^2.0.1",
+    "vue": "^3.4.21"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.6.2",
+    "playwright": "^1.60.0",
+    "vite": "^4.5.14"
+  }
+}

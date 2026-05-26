@@ -1,0 +1,13 @@
+node_modules/
+dist/
+unpackage/
+Debug/
+ipch/
+*.sdf
+*.suo
+*.sln
+*.vcxproj*
+*.keystore
+*.apk
+*.pptx
+screenshot-*.png
