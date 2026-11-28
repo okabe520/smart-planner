@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.okabe520.smartplanner",
+  "appName": "Smart Planner",
+  "webDir": "dist",
+  "server": { "hostname": "localhost", "androidScheme": "https" },
+  "android": { "adjustMarginsForEdgeToEdge": "auto" }
+}
