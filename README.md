@@ -1,56 +1,52 @@
 # 智能计划本
 
-基于 uni-app (Vue 3) 的跨平台每日任务计划器，支持智能排程与蓝牙外设连接。
-
-## 功能
-
-- **任务创建**：任务名称、时长（分钟）、优先级（1-10 滑块）
-- **智能排程**：按优先级自动排入每日时间表，支持多日溢出、自定义时间窗口和任务间隔
-- **任务管理**：勾选完成（划线）、删除、统计（总数/已完成/待完成）
-- **每日语录**：随机推送励志语录，不重复
-- **设置页**：规划天数、每日工作时段、任务间隔，实时预览容量
-- **蓝牙连接**：BLE 设备扫描、连接/断开、服务/特征值读写通知（原生 Android/iOS）
-- **本地持久化**：uni.setStorageSync 本地存储，无需后端
-
-## 技术栈
-
-| 层 | 技术 |
-|----|------|
-| 框架 | uni-app (DCloud) |
-| 前端 | Vue 3 + Vite |
-| 蓝牙 | sand-plugin-bluetooth |
-| 存储 | uni.storage (localStorage) |
-| 平台 | Android / iOS / H5 / 小程序 |
-
-## 项目结构
-
-```
-├── App.vue             # 应用入口
-├── main.js             # 启动逻辑
-├── manifest.json       # 跨平台配置
-├── pages.json          # 页面路由
-├── pages/
-│   └── tabbar/
-│       ├── index.vue   # 主计划页（任务列表 + 排程 + 语录 + 统计）
-│       ├── input.vue   # 新建任务
-│       ├── base.vue    # 设置
-│       └── bluetooth.vue # BLE 蓝牙
-├── static/             # 静态资源
-├── package.json
-└── vite.config.js
-```
+基于 uni-app 和 Vue 3 的本地计划本。设置每日可用时段、休息间隔和计划天数后，按任务优先级生成多日计划。支持完成、撤销完成和删除任务，也提供 BLE 外设操作页面。
 
 ## 运行
 
-```bash
-npm install
-npx uni-app dev        # H5 开发
-# 或通过 HBuilderX 运行至 Android/iOS
+使用 Node.js 22 或 24 和 npm。
+
+```sh
+npm ci
+npm run dev:h5
 ```
 
-## 打包
+打开终端显示的本地地址。生产构建使用 `npm run build:h5`，输出在 `dist/build/h5`。
 
-```bash
-npx uni-app build       # 生产构建
-# .apk 需通过 HBuilderX 云打包
+## 排程
+
+- 优先级是 1–10 的整数，同优先级保持创建顺序。每个任务连续执行，当前日放不下时尝试下一天。
+- 每天第一项从设置的开始时间排起，休息只出现在同一天的相邻任务之间。允许任务恰好在每日结束时完成。
+- 计划天数是硬上限。单个任务超过每日时间窗，或规划期内没有连续可用时段时，任务保留在「未排程」并显示原因。
+- Day 1 是规划期的第一天。它是相对日，在刷新或重新排程时不绑定到某个日历日期。已完成任务单独显示，不占用待排容量。
+- 未设置时采用 7 天、08:00–18:00、间隔 10 分钟。设置页显示每日可用分钟和规划期总分钟。两者都包含任务之间的休息时间。
+- 任务和配置保存在当前浏览器站点或当前应用安装的本地存储内。旧任务和设置会兼容读取，原存储键保留。保存使用一个带版本的快照并保留上一版本。无法解析的旧记录可在计划页看到提示。
+
+## 蓝牙与平台
+
+| 平台 | 支持范围 |
+|---|---|
+| H5 | 核心计划功能。蓝牙页说明当前环境不可用。 |
+| Android / iOS | 共用 App 资源。通过支持 uni-app BLE 模块的原生基座运行。 |
+| 微信小程序 | 可编译。用微信开发者工具打开构建目录，真机连接 BLE 外设。 |
+| 其他小程序 | 本轮未验证。 |
+
+蓝牙采用 uni-app 的扫描、连接、断开及 GATT 接口。连接后选择特征值，按属性执行读取、十六进制写入或通知。Android 12 起需要附近设备权限，较早系统扫描需要定位权限及相应系统开关。iOS 需允许蓝牙访问。离开页面时停止扫描并释放本页连接。
+
+```sh
+npm run build:mp-weixin
+npm run build:app
 ```
+
+App 脚本生成资源，安装包签名及 APK/IPA 打包需要原生工具链。本轮未进行真机 BLE 验收。 [uni-app BLE API](https://uniapp.dcloud.net.cn/api/system/ble.html) · [uni-app CLI](https://uniapp.dcloud.net.cn/worktile/CLI.html)
+
+## 测试
+
+```sh
+npm test
+npm run build:h5
+npx playwright install chromium
+npm run test:e2e
+```
+
+也可设置 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 复用已安装的 Chrome。浏览器测试在独立本地站点和测试会话执行。修复依据和验收边界见 [AUDIT.md](AUDIT.md)。

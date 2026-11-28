@@ -11,3 +11,6 @@ ipch/
 *.apk
 *.pptx
 screenshot-*.png
+.dep-cache/
+playwright-report/
+test-results/

@@ -7,7 +7,7 @@
 					class="input"
 					type="text"
 					placeholder="例如：复习数学第三章"
-					v-model="taskName"
+					v-model="taskName" data-testid="taskName"
 					@input="clearMessages"
 				/>
 			</view>
@@ -18,7 +18,7 @@
 					class="input"
 					type="digit"
 					placeholder="例如：45"
-					v-model="taskTime"
+					v-model="taskTime" data-testid="taskTime"
 					@input="clearMessages"
 				/>
 			</view>
@@ -33,7 +33,7 @@
 						v-for="i in 10"
 						:key="i"
 						:class="['dot', taskPriority >= i ? 'dot-active' : '']"
-						@click="taskPriority = i; clearMessages()"
+						@click="taskPriority = String(i); clearMessages()"
 					>
 						<text>{{ i }}</text>
 					</view>
@@ -42,7 +42,7 @@
 					class="input input-small"
 					type="digit"
 					placeholder="或手动输入数字"
-					v-model="taskPriority"
+					v-model="taskPriority" data-testid="taskPriority"
 					@input="clearMessages"
 				/>
 			</view>
@@ -61,7 +61,7 @@
 
 		<view class="tips">
 			<text class="tips-title">💡 使用提示</text>
-			<text class="tips-item">• 优先度越高（8-10）的任务会排在前面</text>
+			<text class="tips-item">• 优先度数字越大，越先尝试安排</text>
 			<text class="tips-item">• 系统会根据你的时间设置自动安排日程</text>
 			<text class="tips-item">• 在"设置"中配置每日可用时间段</text>
 		</view>
@@ -69,90 +69,30 @@
 </template>
 
 <script>
+import { storage } from '../../../lib/uni-storage.js'
+import { addTask } from '../../../lib/planner.mjs'
+
 export default {
-	data() {
-		return {
-			taskName: "",
-			taskTime: "",
-			taskPriority: "",
-			success: false,
-			error: false,
-			errorMsg: "",
-			_timer: null
-		}
-	},
-	methods: {
-		clearMessages() {
-			this.success = false;
-			this.error = false;
-		},
-
-		createTask() {
-			const name = this.taskName.trim();
-			const duration = this.taskTime.trim();
-			const priority = this.taskPriority.toString().trim();
-
-			if (!name || !duration || !priority) {
-				this.showError("请填写所有字段");
-				return;
-			}
-			if (isNaN(duration) || isNaN(priority)) {
-				this.showError("用时和优先度必须是数字");
-				return;
-			}
-
-			const durationNum = Number(duration);
-			const priorityNum = Number(priority);
-
-			if (durationNum <= 0) {
-				this.showError("用时必须大于0");
-				return;
-			}
-			if (priorityNum <= 0 || priorityNum > 10) {
-				this.showError("优先度必须在1-10之间");
-				return;
-			}
-
-			const task = {
-				name: name,
-				duration: durationNum,
-				priority: priorityNum,
-				done: false
-			};
-
-			let tasks = uni.getStorageSync("tasks") || [];
-			tasks.push(task);
-			uni.setStorageSync("tasks", tasks);
-
-			this.taskName = "";
-			this.taskTime = "";
-			this.taskPriority = "";
-			this.showSuccess();
-		},
-
-		showSuccess() {
-			this.success = true;
-			this.error = false;
-			this.errorMsg = "";
-			clearTimeout(this._timer);
-			this._timer = setTimeout(() => {
-				this.success = false;
-			}, 2000);
-		},
-
-		showError(msg) {
-			this.error = true;
-			this.success = false;
-			this.errorMsg = msg;
-			clearTimeout(this._timer);
-			this._timer = setTimeout(() => {
-				this.error = false;
-			}, 3000);
-		}
-	},
-	beforeDestroy() {
-		clearTimeout(this._timer);
-	}
+  data() {
+    return { taskName: '', taskTime: '', taskPriority: '', success: false, error: false, errorMsg: '' }
+  },
+  methods: {
+    clearMessages() {
+      this.success = false
+      this.error = false
+    },
+    createTask() {
+      this.clearMessages()
+      try {
+        addTask(storage, { name: this.taskName, duration: this.taskTime, priority: this.taskPriority })
+        this.taskName = this.taskTime = this.taskPriority = ''
+        this.success = true
+      } catch (error) {
+        this.error = true
+        this.errorMsg = error.message
+      }
+    },
+  },
 }
 </script>
 
@@ -199,6 +139,7 @@ export default {
 }
 
 .input {
+	height: 80rpx;
 	background: #f5f7fa;
 	border-radius: 10rpx;
 	padding: 16rpx 20rpx;

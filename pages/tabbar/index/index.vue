@@ -26,23 +26,28 @@
 			</view>
 		</view>
 
-		<view v-if="tasks.length === 0" class="empty-state">
+		<view v-if="warning || recovery.length" class="footer-note" role="status">
+            <text v-if="warning">{{ warning }}</text>
+            <view v-if="recovery.length">已保留 {{ recovery.length }} 条无法排程的原始记录</view>
+            <view v-for="(item, index) in recovery" :key="index">{{ item?.raw?.name || '旧记录 ' + (index + 1) }} · {{ item?.reason || '原始内容无法解析' }}</view>
+        </view>
+        <view v-if="!warning && tasks.length === 0" class="empty-state">
 			<text class="empty-icon">📋</text>
 			<text class="empty-title">暂无任务</text>
 			<text class="empty-desc">前往"新任务"页面创建你的第一个计划</text>
 		</view>
 
-		<view v-for="(task, index) in tasks" :key="index">
+		<view v-for="task in rows" :key="task.id">
 			<view v-if="task.special" class="day-header">
 				<text class="day-badge">{{ task.special }}</text>
 				<view class="day-line"></view>
 			</view>
 			<view :class="['task-card', task.done ? 'task-done' : '']">
-				<view class="task-left" @click="toggleDone(index)">
+				<button class="task-left" role="checkbox" :aria-checked="task.done" :aria-label="task.name" @click="toggleDone(task)">
 					<view :class="['checkbox', task.done ? 'checked' : '']">
 						<text v-if="task.done" class="check-mark">✓</text>
 					</view>
-				</view>
+				</button>
 				<view class="task-body">
 					<view class="task-top">
 						<text :class="['task-name', task.done ? 'name-done' : '']">{{ task.name }}</text>
@@ -57,18 +62,21 @@
 					<text class="task-time">{{ task.time }}</text>
 				</view>
 				<view class="task-right">
-					<button class="del-btn" @click="deleteTask(index)">✕</button>
+					<button class="del-btn" :aria-label="'删除 ' + task.name" @click="removeTask(task.id)">✕</button>
 				</view>
 			</view>
 		</view>
 
 		<view v-if="tasks.length > 0" class="footer-note">
-			<text>点击任务左侧圆圈标记完成状态</text>
+			<text>Day 1 是规划期的第一天。点击左侧圆圈更改完成状态。</text>
 		</view>
 	</view>
 </template>
 
 <script>
+import { storage } from '../../../lib/uni-storage.js'
+import { loadPlanner, schedule, formatTime, setTaskDone, deleteTask, defaults } from '../../../lib/planner.mjs'
+
 const quotes = [
 	"活着就是为了改变世界，难道还有其他原因吗？",
 	"不要为成功而努力，要为做一个有价值的人而努力。",
@@ -98,174 +106,64 @@ const quotes = [
 ];
 
 export default {
-	data() {
-		return {
-			quote: "",
-			tasks: [],
-			todayText: ""
-		}
-	},
-	computed: {
-		doneCount() {
-			return this.tasks.filter(t => t.done).length;
-		}
-	},
-	onLoad() {
-		this.setTodayText();
-		this.pickQuote();
-		this.loadAndSchedule();
-	},
-	onShow() {
-		this.loadAndSchedule();
-	},
-	methods: {
-		setTodayText() {
-			const now = new Date();
-			const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
-			this.todayText = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${weekDays[now.getDay()]}`;
-		},
-
-		pickQuote() {
-			const stored = uni.getStorageSync("usedQuotes") || [];
-			let available = quotes.filter(q => !stored.includes(q));
-			if (available.length === 0) {
-				available = quotes;
-				stored.length = 0;
-			}
-			const picked = available[Math.floor(Math.random() * available.length)];
-			stored.push(picked);
-			uni.setStorageSync("usedQuotes", stored);
-			this.quote = picked;
-		},
-
-		loadAndSchedule() {
-			const tasks = uni.getStorageSync("tasks") || [];
-			if (tasks.length === 0) {
-				this.tasks = [];
-				return;
-			}
-
-			tasks.sort((a, b) => b.priority - a.priority);
-
-			const startHour = this.getStoredNum("startHour", 8);
-			const startMinute = this.getStoredNum("startMinute", 0);
-			const endHour = this.getStoredNum("endHour", 18);
-			const endMinute = this.getStoredNum("endMinute", 0);
-			const breakTime = this.getStoredNum("breakTime", 10);
-
-			this.calculateSchedule(tasks, startHour, startMinute, endHour, endMinute, breakTime);
-			this.tasks = tasks;
-		},
-
-		getStoredNum(key, fallback) {
-			const val = uni.getStorageSync(key);
-			if (val === "" || val === undefined || val === null) return fallback;
-			return Number(val);
-		},
-
-		calculateSchedule(tasks, startHour, startMinute, endHour, endMinute, breakTime) {
-			const dayEnd = endHour * 60 + endMinute;
-			const dayStartH = startHour;
-			const dayStartM = startMinute;
-
-			let day = 1;
-			tasks[0].h3 = dayStartH;
-			tasks[0].m3 = dayStartM;
-			tasks[0].special = "Day " + day;
-
-			const n = tasks.length;
-			for (let i = 0; i < n; i++) {
-				tasks[i].num = i + 1;
-				tasks[i].h4 = tasks[i].h3;
-				tasks[i].m4 = tasks[i].m3 + tasks[i].duration;
-
-				while (tasks[i].m4 >= 60) {
-					tasks[i].h4 += 1;
-					tasks[i].m4 -= 60;
-				}
-
-				if (tasks[i].h4 * 60 + tasks[i].m4 > dayEnd) {
-					tasks[i].h3 = dayStartH;
-					tasks[i].m3 = dayStartM;
-					tasks[i].h4 = tasks[i].h3;
-					tasks[i].m4 = tasks[i].m3 + tasks[i].duration;
-					day += 1;
-					tasks[i].special = "Day " + day;
-					while (tasks[i].m4 >= 60) {
-						tasks[i].h4 += 1;
-						tasks[i].m4 -= 60;
-					}
-				} else {
-					if (i > 0) {
-						tasks[i].special = "";
-					}
-				}
-
-				if (i < n - 1) {
-					tasks[i + 1].h3 = tasks[i].h4;
-					tasks[i + 1].m3 = tasks[i].m4 + breakTime;
-					while (tasks[i + 1].m3 >= 60) {
-						tasks[i + 1].h3 += 1;
-						tasks[i + 1].m3 -= 60;
-					}
-				}
-
-				tasks[i].time = this.formatTaskTime(tasks[i].h3, tasks[i].m3, tasks[i].h4, tasks[i].m4);
-
-				if (tasks[i].done === undefined) {
-					tasks[i].done = false;
-				}
-			}
-		},
-
-		formatTaskTime(h3, m3, h4, m4) {
-			return this.pad(h3) + ":" + this.pad(m3) + " ~ " + this.pad(h4) + ":" + this.pad(m4);
-		},
-
-		pad(num) {
-			return num > 9 ? String(num) : "0" + num;
-		},
-
-		priorityClass(priority) {
-			if (priority >= 8) return "priority-high";
-			if (priority >= 5) return "priority-mid";
-			return "priority-low";
-		},
-
-		toggleDone(index) {
-			this.tasks[index].done = !this.tasks[index].done;
-			this.persistTasks();
-		},
-
-		deleteTask(index) {
-			this.tasks.splice(index, 1);
-			this.persistTasks();
-
-			if (this.tasks.length === 0) {
-				uni.showToast({ title: "所有任务已删除", icon: "none" });
-				return;
-			}
-
-			const startHour = this.getStoredNum("startHour", 8);
-			const startMinute = this.getStoredNum("startMinute", 0);
-			const endHour = this.getStoredNum("endHour", 18);
-			const endMinute = this.getStoredNum("endMinute", 0);
-			const breakTime = this.getStoredNum("breakTime", 10);
-
-			this.calculateSchedule(this.tasks, startHour, startMinute, endHour, endMinute, breakTime);
-			uni.showToast({ title: "任务已删除", icon: "none" });
-		},
-
-		persistTasks() {
-			const plain = this.tasks.map(t => ({
-				name: t.name,
-				duration: t.duration,
-				priority: t.priority,
-				done: t.done
-			}));
-			uni.setStorageSync("tasks", plain);
-		}
-	}
+  data() {
+    return { tasks: [], settings: { ...defaults }, recovery: [], warning: '', todayText: '', quote: '' }
+  },
+  computed: {
+    doneCount() { return this.tasks.filter(task => task.done).length },
+    rows() {
+      const planned = schedule(this.tasks, this.settings)
+      return [
+        ...planned.days.flatMap(day => day.tasks.map((task, index) => ({
+          ...task, special: index === 0 ? 'Day ' + day.day : '',
+          time: formatTime(task.start) + ' ~ ' + formatTime(task.end),
+        }))),
+        ...planned.unscheduled.map((task, index) => ({
+          ...task, special: index === 0 ? '未排程' : '', time: task.reason,
+        })),
+        ...planned.completed.map((task, index) => ({
+          ...task, special: index === 0 ? '已完成' : '', time: '已完成，不占用计划时段',
+        })),
+      ].map((task, index) => ({ ...task, num: index + 1 }))
+    },
+  },
+  onShow() {
+    const now = new Date()
+    const weekdays = '日一二三四五六'
+    this.todayText = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate()
+      + '日 星期' + weekdays[now.getDay()]
+    // Use the local civil day and a UTC ordinal to avoid daylight-saving shifts.
+    const ordinal = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000
+    this.quote = quotes[((ordinal % quotes.length) + quotes.length) % quotes.length]
+    this.refreshPlan()
+  },
+  methods: {
+    update(data) {
+      this.tasks = data.tasks
+      this.settings = data.settings
+      this.recovery = data.recovery
+    },
+    refreshPlan() {
+      const { state, warning } = loadPlanner(storage)
+      this.update(state)
+      this.warning = warning
+    },
+    priorityClass(p) { return p >= 8 ? 'priority-high' : p >= 5 ? 'priority-mid' : 'priority-low' },
+    toggleDone(task) {
+      this.apply(() => setTaskDone(storage, task.id, !task.done))
+    },
+    removeTask(id) {
+      this.apply(() => deleteTask(storage, id))
+    },
+    apply(action) {
+      try {
+        this.update(action())
+        this.warning = ''
+      } catch (error) {
+        this.warning = error.message
+      }
+    },
+  },
 }
 </script>
 
@@ -409,7 +307,16 @@ export default {
 }
 
 .task-left {
-	margin-right: 16rpx;
+	display: flex;
+	flex: 0 0 auto;
+	margin: 0 16rpx 0 0;
+	padding: 10rpx;
+	background: transparent;
+	line-height: 1;
+}
+
+.task-left::after {
+	border: 0;
 }
 
 .checkbox {
@@ -450,6 +357,7 @@ export default {
 	font-weight: bold;
 	color: #1a1a2e;
 	flex: 1;
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

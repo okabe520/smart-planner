@@ -1,14 +1,6 @@
 import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import uni from '@dcloudio/uni-h5-vite'
+import uni from '@dcloudio/vite-plugin-uni'
 
-export default defineConfig({
-  plugins: [vue(), uni()],
-  resolve: {
-    extensions: ['.vue', '.js', '.json']
-  },
-  define: {
-    'process.env.NODE_ENV': '"development"',
-    'process.env.UNI_PLATFORM': '"h5"'
-  }
-})
+process.env.UNI_INPUT_DIR ||= process.cwd()
+
+export default defineConfig({ plugins: [uni()] })

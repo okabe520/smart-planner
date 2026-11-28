@@ -8,25 +8,25 @@
 					class="input"
 					type="digit"
 					placeholder="例如：7"
-					v-model="days"
+					v-model="days" data-testid="days" @input="success = false; error = false"
 				/>
 			</view>
 
 			<view class="field">
 				<text class="label">每日任务开始时间</text>
 				<view class="time-row">
-					<input class="time-input" type="digit" placeholder="时" maxlength="2" v-model="startHour" />
+					<input class="time-input" type="digit" placeholder="时" maxlength="2" v-model="startHour" data-testid="startHour" @input="success = false; error = false" />
 					<text class="time-sep">:</text>
-					<input class="time-input" type="digit" placeholder="分" maxlength="2" v-model="startMinute" />
+					<input class="time-input" type="digit" placeholder="分" maxlength="2" v-model="startMinute" data-testid="startMinute" @input="success = false; error = false" />
 				</view>
 			</view>
 
 			<view class="field">
 				<text class="label">每日任务结束时间</text>
 				<view class="time-row">
-					<input class="time-input" type="digit" placeholder="时" maxlength="2" v-model="endHour" />
+					<input class="time-input" type="digit" placeholder="时" maxlength="2" v-model="endHour" data-testid="endHour" @input="success = false; error = false" />
 					<text class="time-sep">:</text>
-					<input class="time-input" type="digit" placeholder="分" maxlength="2" v-model="endMinute" />
+					<input class="time-input" type="digit" placeholder="分" maxlength="2" v-model="endMinute" data-testid="endMinute" @input="success = false; error = false" />
 				</view>
 			</view>
 
@@ -37,7 +37,7 @@
 					class="input"
 					type="digit"
 					placeholder="例如：10"
-					v-model="breakTime"
+					v-model="breakTime" data-testid="breakTime" @input="success = false; error = false"
 				/>
 			</view>
 
@@ -45,15 +45,15 @@
 				<text class="preview-title">📅 时间概览</text>
 				<view class="preview-row">
 					<text class="preview-label">每日可用时长</text>
-					<text class="preview-value">{{ preview.hours }}小时{{ preview.minutes }}分钟</text>
+					<text class="preview-value">{{ preview.minutes }} 分钟</text>
 				</view>
 				<view class="preview-row">
 					<text class="preview-label">计划天数</text>
 					<text class="preview-value">{{ preview.days || 0 }}天</text>
 				</view>
 				<view class="preview-row">
-					<text class="preview-label">最大任务容量</text>
-					<text class="preview-value">约{{ preview.capacity }}个任务</text>
+					<text class="preview-label">规划期总时长（含休息）</text>
+					<text class="preview-value">{{ preview.capacity }} 分钟</text>
 				</view>
 			</view>
 
@@ -72,137 +72,44 @@
 </template>
 
 <script>
+import { storage } from '../../../lib/uni-storage.js'
+import { defaults, formFromSettings, settingsFromForm, loadPlanner, saveSettings } from '../../../lib/planner.mjs'
+
 export default {
-	data() {
-		return {
-			days: "",
-			startHour: "",
-			startMinute: "",
-			endHour: "",
-			endMinute: "",
-			breakTime: "",
-			success: false,
-			error: false,
-			errorMsg: "",
-			_timer: null,
-			preview: { show: false, hours: 0, minutes: 0, days: 0, capacity: 0 }
-		}
-	},
-	onLoad() {
-		this.days = uni.getStorageSync("days") || "";
-		this.startHour = uni.getStorageSync("startHour") || "";
-		this.startMinute = uni.getStorageSync("startMinute") || "";
-		this.endHour = uni.getStorageSync("endHour") || "";
-		this.endMinute = uni.getStorageSync("endMinute") || "";
-		this.breakTime = uni.getStorageSync("breakTime") || "";
-	},
-	methods: {
-		updatePreview() {
-			const startH = Number(this.startHour);
-			const startM = Number(this.startMinute);
-			const endH = Number(this.endHour);
-			const endM = Number(this.endMinute);
-			const daysNum = Number(this.days);
-			const breakNum = Number(this.breakTime) || 0;
-
-			if (isNaN(startH) || isNaN(startM) || isNaN(endH) || isNaN(endM) || isNaN(daysNum)) {
-				this.preview.show = false;
-				return;
-			}
-
-			const totalMin = (endH * 60 + endM) - (startH * 60 + startM);
-			if (totalMin <= 0) {
-				this.preview.show = false;
-				return;
-			}
-
-			this.preview.show = true;
-			this.preview.hours = Math.floor(totalMin / 60);
-			this.preview.minutes = totalMin % 60;
-			this.preview.days = daysNum;
-			this.preview.capacity = Math.floor((totalMin * daysNum) / (30 + breakNum));
-		},
-
-		submit() {
-			const fields = [this.days, this.startHour, this.startMinute, this.endHour, this.endMinute, this.breakTime];
-			if (fields.some(f => !f || String(f).trim() === "")) {
-				this.showError("请填写所有字段");
-				return;
-			}
-
-			const days = Number(this.days);
-			const startHour = Number(this.startHour);
-			const startMinute = Number(this.startMinute);
-			const endHour = Number(this.endHour);
-			const endMinute = Number(this.endMinute);
-			const breakTime = Number(this.breakTime);
-
-			if ([days, startHour, startMinute, endHour, endMinute, breakTime].some(isNaN)) {
-				this.showError("所有字段必须为有效数字");
-				return;
-			}
-
-			if (startHour < 0 || startHour > 23 || endHour < 0 || endHour > 23) {
-				this.showError("小时必须在0-23之间");
-				return;
-			}
-			if (startMinute < 0 || startMinute > 59 || endMinute < 0 || endMinute > 59) {
-				this.showError("分钟必须在0-59之间");
-				return;
-			}
-
-			const start = startHour * 60 + startMinute;
-			const end = endHour * 60 + endMinute;
-
-			if (start >= end) {
-				this.showError("开始时间必须早于结束时间");
-				return;
-			}
-			if (days <= 0) {
-				this.showError("使用天数必须大于0");
-				return;
-			}
-			if (breakTime < 0) {
-				this.showError("休息时间不能为负数");
-				return;
-			}
-
-			uni.setStorageSync('days', days);
-			uni.setStorageSync('start', start);
-			uni.setStorageSync('end', end);
-			uni.setStorageSync("breakTime", breakTime);
-			uni.setStorageSync("startHour", startHour);
-			uni.setStorageSync("startMinute", startMinute);
-			uni.setStorageSync("endHour", endHour);
-			uni.setStorageSync("endMinute", endMinute);
-
-			this.showSuccess();
-		},
-
-		showSuccess() {
-			this.success = true;
-			this.error = false;
-			this.errorMsg = "";
-			this.updatePreview();
-			clearTimeout(this._timer);
-			this._timer = setTimeout(() => {
-				this.success = false;
-			}, 2000);
-		},
-
-		showError(msg) {
-			this.error = true;
-			this.success = false;
-			this.errorMsg = msg;
-			clearTimeout(this._timer);
-			this._timer = setTimeout(() => {
-				this.error = false;
-			}, 3000);
-		}
-	},
-	beforeDestroy() {
-		clearTimeout(this._timer);
-	}
+  data() {
+    return { ...formFromSettings(defaults), success: false, error: false, errorMsg: '' }
+  },
+  onShow() {
+    const { state, warning } = loadPlanner(storage)
+    Object.assign(this, formFromSettings(state.settings))
+    this.success = false
+    this.error = !!warning
+    this.errorMsg = warning
+  },
+  computed: {
+    preview() {
+      try {
+        const settings = settingsFromForm(this)
+        const minutes = settings.end - settings.start
+        return { show: true, days: settings.days, minutes, capacity: settings.days * minutes }
+      } catch {
+        return { show: false }
+      }
+    },
+  },
+  methods: {
+    submit() {
+      try {
+        saveSettings(storage, settingsFromForm(this))
+        this.success = true
+        this.error = false
+      } catch (error) {
+        this.success = false
+        this.error = true
+        this.errorMsg = error.message
+      }
+    },
+  },
 }
 </script>
 
@@ -244,6 +151,7 @@ export default {
 }
 
 .input {
+	height: 80rpx;
 	background: #f5f7fa;
 	border-radius: 10rpx;
 	padding: 16rpx 20rpx;
@@ -264,6 +172,7 @@ export default {
 }
 
 .time-input {
+	height: 80rpx;
 	background: #f5f7fa;
 	border-radius: 10rpx;
 	padding: 16rpx 20rpx;
