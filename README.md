@@ -2,7 +2,7 @@
 
 **Turn a task list into a plan you can actually follow.** Smart Planner finds available time for your work, keeps commitments visible, and lets you review a revised plan when the day changes.
 
-[Open the Web App](https://okabe520.github.io/smart-planner-next/) · [Download Android APK](https://github.com/okabe520/smart-planner-next/releases/tag/v1.0.0) · [Android build guide](docs/android.md)
+[Open the Web App](https://okabe520.github.io/smart-planner/) · [Download Android APK](https://github.com/okabe520/smart-planner/releases/tag/v1.0.0) · [Android build guide](docs/android.md)
 
 ![Smart Planner desktop workspace running in Chromium](docs/screenshots/desktop.png)
 
@@ -34,6 +34,10 @@ Run `npm run build` to create static files in `dist/`. Use `npm run preview` to 
 
 For Android install and signed-build instructions, see the [Android guide](docs/android.md).
 
+## Moving from the previous Web address
+
+Open the [current Web app](https://okabe520.github.io/smart-planner/) in the same browser profile. The two URLs share one origin, so the app opens the existing local IndexedDB. The [previous Web app](https://okabe520.github.io/smart-planner-next/) also offers **Backup and import → Export JSON backup**. To move to a different browser or device, choose **Restore or migrate from JSON** at the current address and review the import before confirming.
+
 ## Privacy and backups
 
 Tasks and calendar data live in IndexedDB on your device. Scheduling runs locally in a worker. Core usage needs no account, database server, paid API or subscription. Keep JSON backups before changing host, clearing browser storage, changing devices or uninstalling. The restore dialog previews record counts before replacing any data. The original Planner's v1 JSON format is supported. Calendars can be copied using ICS, which expands recurring events within the import window.
@@ -51,4 +55,4 @@ The browser test uses Playwright Chromium, or a local Chrome binary via `PLANNER
 
 ## Credits and license
 
-Smart Planner is [MIT licensed](LICENSE). Web and Android use one UI, scheduling engine and data model. See [third-party notices](THIRD_PARTY_NOTICES.md) for the project’s dependencies and upstream attributions. The [original Smart Planner](https://github.com/okabe520/smart-planner) retains the earlier uni-app and BLE implementation.
+Smart Planner is [MIT licensed](LICENSE). Web and Android use one UI, scheduling engine and data model. See [third-party notices](THIRD_PARTY_NOTICES.md) for the project’s dependencies and upstream attributions. The [historical master branch](https://github.com/okabe520/smart-planner/tree/master) retains uni-app and BLE. The [correctness-repair branch](https://github.com/okabe520/smart-planner/tree/correctness-repair) preserves the subsequent fixes.

@@ -2,7 +2,7 @@
 
 ## Install
 
-Download the APK from the [release](https://github.com/okabe520/smart-planner-next/releases/tag/v1.0.0). Open it on Android and grant install-from-this-source permission to the browser or file manager when prompted. Launch **Smart Planner** from the home screen. An updated Android System WebView or Chrome is recommended. There are no paid features or accounts.
+Download the APK from the [release](https://github.com/okabe520/smart-planner/releases/tag/v1.0.0). Open it on Android and grant install-from-this-source permission to the browser or file manager when prompted. Launch **Smart Planner** from the home screen. An updated Android System WebView or Chrome is recommended. There are no paid features or accounts.
 
 Embedded assets provide the complete UI and scheduler even in airplane mode. Android and the public PWA each store a separate copy of your data. Use **Backup and import** to export a JSON snapshot and restore it on another device.
 
