@@ -27,4 +27,4 @@ apksigner verify --verbose --print-certs planner.apk
 
 Android upgrades require the same application ID and signing certificate. Keep your signing key outside source control and use an increasing version code. For a self-signed test build, use a device or test profile separate from the official installation unless you own the matching signing key.
 
-Reminders are opt-in. Android can delay them in standby or battery saver. The app uses the system document picker for JSON/ICS import and export. Current shared storage uses a stable private WebView origin and Android's installer preserves it on upgrades. Uninstalling or clearing app storage removes local data. Current backup files contain user data in readable JSON, so store them privately.
+Reminders are opt-in. Android can delay them in standby or battery saver. The app uses the system document picker for JSON/ICS import and export. Android data uses a stable private WebView origin and Android's installer preserves it on upgrades. Uninstalling or clearing app storage removes local data. Current backup files contain user data in readable JSON, so store them privately.

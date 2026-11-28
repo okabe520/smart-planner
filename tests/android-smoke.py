@@ -14,6 +14,8 @@ parser.add_argument("--adb", default="adb")
 parser.add_argument("--screenshots", type=pathlib.Path, required=True)
 parser.add_argument("--initial", action="store_true", help="Create the marker for an in-place upgrade test")
 parser.add_argument("--resume", action="store_true", help="Continue the remaining task and offline checks")
+parser.add_argument("--after-edit", action="store_true", help="Continue native file and reminder checks after editing")
+parser.add_argument("--picker-open", action="store_true", help="Continue after Android shows the restore picker")
 parser.add_argument("--files", action="store_true", help="Verify the Android file picker and reminder permission")
 args = parser.parse_args()
 if not re.fullmatch(r"emulator-\d+", args.serial):
@@ -153,7 +155,52 @@ def finish_task_checks():
     finally:
         shell("cmd", "connectivity", "airplane-mode", "disable")
 
-if args.resume:
+def finish_file_checks():
+    find("Edit task", "编辑任务")
+    press("KEYCODE_BACK")
+    try:
+        find("Edit task", "编辑任务", timeout=5)
+    except AssertionError:
+        shell("input", "swipe", 550, 1990, 550, 950, 350)
+        tap("Edited offline task 30 min", "Edited offline task 30 分钟")
+        find("Edit task", "编辑任务")
+        press("KEYCODE_BACK")
+    shell("input", "swipe", 820, 1870, 820, 1120, 350)
+    tap("Delete", "删除")
+    tap("Confirm deletion", "确认删除")
+    find("Task deleted", "已删除任务")
+    print("PASS: native keyboard edits, then deletes a task.")
+
+    shell("input", "swipe", 550, 490, 550, 2010, 450)
+    tap("Backup and import", "备份与导入")
+    tap("Restore or migrate from JSON", "从 JSON 恢复或迁移")
+    finish_restore()
+
+def finish_restore():
+    names = [node.get("text", "") for node in ui()]
+    backup = next(name for name in names if name.startswith("smart-planner-") and name.endswith(".json"))
+    tap(backup)
+    tap("Confirm import", "确认导入")
+    find("Airplane task", partial=True)
+    print("PASS: Android file picker restores the exported JSON and recovers the deleted task.")
+
+    tap("Availability and preferences", "可用时间设置")
+    tap("Enable reminders", "启用系统提醒")
+    try:
+        tap("Allow", "ALLOW", "允许")
+    except AssertionError:
+        if "android.permission.POST_NOTIFICATIONS: granted=true" not in shell("dumpsys", "package", APP):
+            raise
+    find("Disable reminders", "关闭系统提醒")
+    assert "android.permission.POST_NOTIFICATIONS: granted=true" in shell("dumpsys", "package", APP)
+    print("PASS: Android 13+ notification permission and opt-in toggle.")
+    tap("Close", "关闭")
+
+if args.picker_open:
+    finish_restore()
+elif args.after_edit:
+    finish_file_checks()
+elif args.resume:
     finish_task_checks()
 elif args.files:
     shell("am", "force-stop", APP)
@@ -189,30 +236,7 @@ elif args.files:
     tap("Save task", "保存任务")
     find("Edited offline task", partial=True)
     tap("Edited offline task 30 min", "Edited offline task 30 分钟")
-    tap("Delete", "删除")
-    tap("Confirm deletion", "确认删除")
-    find("Task deleted", "已删除任务")
-    print("PASS: native keyboard edits, then deletes a task.")
-
-    shell("input", "swipe", 550, 490, 550, 2010, 450)
-    tap("Backup and import", "备份与导入")
-    tap("Restore or migrate from JSON", "从 JSON 恢复或迁移")
-    tap("smart-planner-", partial=True)
-    tap("Confirm import", "确认导入")
-    find("Airplane task", partial=True)
-    print("PASS: Android file picker restores the exported JSON and recovers the deleted task.")
-
-    tap("Availability and preferences", "可用时间设置")
-    tap("Enable reminders", "启用系统提醒")
-    try:
-        tap("Allow", "ALLOW", "允许")
-    except AssertionError:
-        if "android.permission.POST_NOTIFICATIONS: granted=true" not in shell("dumpsys", "package", APP):
-            raise
-    find("Disable reminders", "关闭系统提醒")
-    assert "android.permission.POST_NOTIFICATIONS: granted=true" in shell("dumpsys", "package", APP)
-    print("PASS: Android 13+ notification permission and opt-in toggle.")
-    tap("Close", "关闭")
+    finish_file_checks()
 elif args.initial:
     launch()
     new_task("Upgrade marker")
