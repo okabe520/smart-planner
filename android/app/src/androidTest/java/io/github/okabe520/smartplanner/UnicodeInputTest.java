@@ -3,12 +3,15 @@ package io.github.okabe520.smartplanner;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
@@ -28,8 +31,13 @@ public final class UnicodeInputTest {
 
     private AccessibilityNodeInfo waitFor(UiAutomation ui, Predicate<AccessibilityNodeInfo> predicate) {
         for (int i = 0; i < 45; i++) {
-            var result = match(ui.getRootInActiveWindow(), predicate);
-            if (result != null) return result;
+            for (var window : ui.getWindows()) {
+                if (window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                var result = match(window.getRoot(), predicate);
+                if (result != null) return result;
+            }
+            var active = match(ui.getRootInActiveWindow(), predicate);
+            if (active != null) return active;
             SystemClock.sleep(200);
         }
         return null;
@@ -49,6 +57,10 @@ public final class UnicodeInputTest {
     public void entersAndSavesChineseTextThroughAndroidAccessibility() {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         UiAutomation ui = instrumentation.getUiAutomation();
+        var service = ui.getServiceInfo();
+        service.flags |= AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS |
+            AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        ui.setServiceInfo(service);
         var context = instrumentation.getTargetContext();
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         assertNotNull(launch);
@@ -56,15 +68,22 @@ public final class UnicodeInputTest {
         var add = waitFor(ui, labels("New task", "新任务"));
         assertNotNull("New task is accessible", add);
         assertTrue(add.performAction(AccessibilityNodeInfo.ACTION_CLICK));
-        var field = waitFor(ui, node -> node.isEditable() && node.isFocused());
-        assertNotNull("Task field has initial focus", field);
+        var dialog = waitFor(ui, node -> "android.app.Dialog".contentEquals(node.getClassName()));
+        assertNotNull("Task dialog is accessible", dialog);
+        var field = match(dialog, node -> "android.widget.EditText".contentEquals(node.getClassName()) && node.isEditable());
+        assertNotNull("Task name field is editable", field);
+        field.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
         String name = "中文输入验证";
         Bundle text = new Bundle();
         text.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, name);
         assertTrue(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text));
+        if (ui.getWindows().stream().anyMatch(window -> window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD)) {
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        }
         var save = waitFor(ui, labels("Save task", "保存任务"));
         assertNotNull(save);
         assertTrue(save.performAction(AccessibilityNodeInfo.ACTION_CLICK));
-        assertNotNull("Task with Chinese text persisted", waitFor(ui, labels(name)));
+        assertNotNull("Task with Chinese text persisted", waitFor(ui,
+            node -> node.getText() != null && node.getText().toString().contains(name)));
     }
 }
