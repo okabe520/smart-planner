@@ -36,7 +36,7 @@ For Android install and signed-build instructions, see the [Android guide](docs/
 
 ## Moving from the previous Web address
 
-Open the [current Web app](https://okabe520.github.io/smart-planner/) in the same browser profile. The two URLs share one origin, so the app opens the existing local IndexedDB. The [previous Web app](https://okabe520.github.io/smart-planner-next/) also offers **Backup and import → Export JSON backup**. To move to a different browser or device, choose **Restore or migrate from JSON** at the current address and review the import before confirming.
+Open the [current Web app](https://okabe520.github.io/smart-planner/) in the same browser profile. The two URLs share one origin, so the app opens the existing local IndexedDB. The former `/smart-planner-next/` page has been retired. If the current app opens an empty workspace, check the original browser profile and whether its site data is still present. If you have a JSON backup, or are moving to another browser or device, open **Backup and import → Restore or migrate from JSON** at the current address and review the import before confirming.
 
 ## Privacy and backups
 
